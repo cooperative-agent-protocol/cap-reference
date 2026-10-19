@@ -123,6 +123,7 @@ class CapRuntimeServicer(runtime_pb2_grpc.CapRuntimeServiceServicer):
         # that broke on its side first) replaces that registration; the older stream keeps to its own - it neither
         # takes the newer stream's queued messages nor, when it ends, removes the newer registration.
         machine: ConnectedMachine | None = None
+        superseded = False
         client_cn = self._extract_client_cn(context)
 
         try:
@@ -136,6 +137,15 @@ class CapRuntimeServicer(runtime_pb2_grpc.CapRuntimeServiceServicer):
                     machine = ConnectedMachine(machine_id, self._heartbeat_timeout)
                     self._machines[machine_id] = machine
                     logger.info("Machine connected: %s", machine_id)
+                elif self._machines.get(machine_id) is not machine:
+                    # Another connection of this machine has replaced this stream's registration: what still comes on
+                    # it is no longer the machine's as connected now (a heartbeat of the process it replaced, read
+                    # after the new one's, was a restart again to the site agent - the new process's tasks failed as
+                    # lost). Not dispatched; the stream ends when its client closes it.
+                    if not superseded:
+                        superseded = True
+                        logger.info("Machine %s: frames of a replaced stream are no longer dispatched", machine_id)
+                    continue
 
                 # Manifest-first enforcement (Ch10 §10.2.1): the first frame in a
                 # CAP stream MUST be a CapabilityManifest. Reject any earlier frame

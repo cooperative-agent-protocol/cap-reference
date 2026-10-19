@@ -161,3 +161,50 @@ def test_a_stream_that_ends_after_its_machine_reconnected_leaves_the_newer_regis
     assert still is registered                                   # the newer registration stays
     assert sent not in older_out and sent in newer_out           # its message went out on the newer stream
     assert "m1" not in left                                      # and goes when that stream ends
+
+
+async def _superseded_scenario():
+    seen = []
+
+    async def record(machine_id, frame):
+        seen.append(frame.WhichOneof("body"))
+
+    servicer = CapRuntimeServicer(on_frame=record)
+
+    async def requests(queue):
+        while (frame := await queue.get()) is not None:
+            yield runtime_pb2.ConnectRequest(frame=frame)
+
+    async def stream(queue, out):
+        async for response in servicer.Connect(requests(queue), _FakeContext()):
+            out.append(response)
+
+    older_q, newer_q, older_out, newer_out = asyncio.Queue(), asyncio.Queue(), [], []
+    older = asyncio.create_task(stream(older_q, older_out))
+    await older_q.put(_manifest_frame())
+    await older_q.put(_heartbeat_frame())
+    await asyncio.sleep(0.01)
+    before = list(seen)
+    newer = asyncio.create_task(stream(newer_q, newer_out))      # the machine reconnected; the older stream stays open
+    await newer_q.put(_manifest_frame())
+    await asyncio.sleep(0.01)
+    await older_q.put(_heartbeat_frame())                         # a late frame of the replaced stream
+    await asyncio.sleep(0.01)
+    late = list(seen)
+    await newer_q.put(_heartbeat_frame())
+    await asyncio.sleep(0.01)
+    for q in (older_q, newer_q):
+        await q.put(None)
+    await asyncio.gather(older, newer)
+    return before, late, list(seen)
+
+
+def test_frames_of_a_replaced_stream_are_not_dispatched():
+    """A machine reconnected while its older stream was still open: a heartbeat that still came on the older stream
+    was dispatched as the machine's - to a site agent, the process the new connection replaced came back (a restart
+    again: the new process's tasks were failed as lost). Frames of a replaced stream are not dispatched; the newer
+    stream's are."""
+    before, late, after = asyncio.run(_superseded_scenario())
+    assert before == ["capability_manifest", "heartbeat"]
+    assert late == before + ["capability_manifest"]              # the newer manifest; the older's late heartbeat dropped
+    assert after == late + ["heartbeat"]                          # the newer stream's heartbeat
