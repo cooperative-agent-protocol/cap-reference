@@ -231,6 +231,7 @@ class _Node:
 # ---- the arbiter -----------------------------------------------------------------------------------------------
 class ArbiterNode(_Node):
     BOUND_EVERY = 5000         # ms: each gate is told what the arbiter has it bound in
+    BOUND_BATCH = 2048         # at most this many cells in one Bound frame, so an impaired link is never choked
     SILENT = 3000              # ms without a word: the machine may be gone (said in `status`)
     STARTS_KEPT = 8            # of each gate, the starts that are remembered as answered
     COMPACT_LINES, COMPACT_BYTES = 2000, 4_000_000
@@ -279,6 +280,7 @@ class ArbiterNode(_Node):
         self._line = line
         self.heard: dict[int, int] = {}           # machine -> when it last said anything
         self._told: dict[int, int] = {}           # machine -> when it was last told what it is bound in
+        self._bound_at: dict[int, int] = {}       # machine -> cursor into its bound cells when sent in batches
         self._save()
         self._say("start", [], how=self.started, epoch=self.arb.epoch, guard=self.arb.guard)
 
@@ -298,6 +300,7 @@ class ArbiterNode(_Node):
         """On another clock every kept time is replaced by the latest it can have been."""
         self.arb = kernel.Arbiter.restored(self.cfg, *self._roster(), self.arb.snapshot(), now)
         self._line, self.heard, self._told = line, {}, {}
+        self._bound_at = {}
         self._save()
 
     # ---- one thing done to the kernel: done, written, and only then answered -------------------------------------
@@ -432,7 +435,16 @@ class ArbiterNode(_Node):
                     for k in due:
                         self._told[k] = now
                         if cells[k]:
-                            out.append(Out(k, self._line, Bound(k, self.arb.epoch, tuple(sorted(cells[k])))))
+                            ordered = sorted(cells[k])
+                            if len(ordered) > self.BOUND_BATCH:
+                                cur = self._bound_at.get(k, 0) % len(ordered)
+                                batch = (ordered[cur:cur + self.BOUND_BATCH]
+                                         + ordered[:max(0, cur + self.BOUND_BATCH - len(ordered))])
+                                self._bound_at[k] = (cur + self.BOUND_BATCH) % len(ordered)
+                                ordered = batch
+                            else:
+                                self._bound_at.pop(k, None)
+                            out.append(Out(k, self._line, Bound(k, self.arb.epoch, tuple(ordered))))
             if self.journal.lines > self.COMPACT_LINES or self.journal.bytes > self.COMPACT_BYTES:
                 self._save()
             return out
@@ -482,6 +494,17 @@ class ArbiterNode(_Node):
                 out[self.setup.machines[m]].append(c)
             return {name: sorted(cs) for name, cs in out.items()}
 
+    def joined(self) -> dict[tuple[str, str], frozenset[int]]:
+        """The cells currently joined for each pair of machines (smaller name first)."""
+        with self.lock:
+            self._now()
+            by_pair: dict[tuple[str, str], set[int]] = {}
+            for a, b, c in self.arb.joint:
+                na, nb = self.setup.machines[a], self.setup.machines[b]
+                pair = (na, nb) if na < nb else (nb, na)
+                by_pair.setdefault(pair, set()).add(c)
+            return {pair: frozenset(cs) for pair, cs in by_pair.items()}
+
     def status(self) -> dict:
         """For a person to read, as it is in memory. `kept` False: a write is owed (one failed), and the arbiter's
         next step begins from its journal."""
@@ -504,6 +527,7 @@ class GateNode(_Node):
     HOLD = 1500                # ms a cell lies behind before it is given back
     LOST_EVERY = 1000          # ms: "I have lost what I kept", until answered
     REFUSAL_KEPT = 5000        # ms a refusal is remembered: one that still holds comes again with the next request
+    COMPACT_LINES, COMPACT_BYTES = 2000, 4_000_000
 
     def __init__(self, setup: Setup, me: str, journal: Any = None, clock: Any = None,
                  record: Record | None = None) -> None:
@@ -520,6 +544,7 @@ class GateNode(_Node):
         self._admitted: frozenset = frozenset()    # what the drive was last let into
         self._need: frozenset = frozenset()
         self._saved: Any = None                # what is on the disk (None: the last write failed)
+        self._dirty = True                     # durable state changed since _save()
         self.dropped = 0                       # messages dropped for the clock
         self.requests = 0                      # ... made: the number of the last
         with self.lock:
@@ -527,15 +552,21 @@ class GateNode(_Node):
 
     # ---- start ---------------------------------------------------------------------------------------------------
     def _start(self) -> None:
-        state = (self.journal.load() or {}).get("state") or {}
+        doc = self.journal.load() or {}
+        state = doc.get("state") or {}
         if state.get("setup") != self.setup.fingerprint() or state.get("me") != self.name:
             self.gate = kernel.Gate(self.cfg, self.me)
             self.born: int | None = random.SystemRandom().getrandbits(62) + 1    # acts on nothing until answered
             self.started = "without what it kept"
         else:
             self.gate = kernel.Gate.restored(self.cfg, self.me, state["gate"])
+            for rec in doc.get("lines", ()):
+                if isinstance(rec, list) and len(rec) == 2 and rec[0] == "said":
+                    for c, n in rec[1]:
+                        self.gate.said[int(c)] = int(n)
             self.born = state.get("born")
             self.started = "with what it kept"
+        self._dirty = True
         self._at, line = _reading(self.clock)
         self._on_line(line, self._at)
         self._say("start", [], how=self.started)
@@ -556,15 +587,34 @@ class GateNode(_Node):
         self._unneeded: dict[int, int] = {}    # cell -> since when it lies behind
         self._asked: dict[int, int] = {}       # cell -> when it was last asked for
         self._refused: dict[int, tuple] = {}   # cell -> (when, the machines in the way)
+        self._dirty = True
         self._last_ask = self._lost_sent = NEVER
         self._save()
 
     def _save(self) -> None:
+        if self._saved is not None and not self._dirty:
+            return
         state = {"setup": self.setup.fingerprint(), "me": self.name, "gate": self.gate.durable(), "born": self.born}
-        if state != self._saved:
-            self._saved = None
-            self.journal.save(self._line, state)
-            self._saved = state
+        self._saved = None
+        self.journal.save(self._line, state)
+        self._saved = True
+        self._dirty = False
+
+    def _append_said(self, cells: Iterable[int]) -> None:
+        """Record newly incremented attestation numbers without rewriting an entire large `said` map."""
+        if self._saved is None or self._dirty:
+            self._save()
+            return
+        pairs = [[c, self.gate.said[c]] for c in cells if c in self.gate.said]
+        if not pairs:
+            return
+        if self.journal.lines >= self.COMPACT_LINES or self.journal.bytes >= self.COMPACT_BYTES:
+            self._dirty = True
+            self._save()
+            return
+        self._saved = None
+        self.journal.append(["said", pairs])
+        self._saved = True
 
     def _mend(self) -> None:
         """What the gate keeps and could not write is written first: nothing is said of what is not on the disk."""
@@ -631,6 +681,7 @@ class GateNode(_Node):
         if epoch <= self.gate.epoch:
             return []
         self._close(self._open[1])
+        self._dirty = True
         return self.gate.enter(epoch)
 
     # ---- messages ------------------------------------------------------------------------------------------------
@@ -646,6 +697,7 @@ class GateNode(_Node):
             if isinstance(msg, Renewed):
                 if self.born is not None and msg.nonce == self.born:
                     self.born = None
+                    self._dirty = True
                     self._did("renewed", ([], self._enter(msg.epoch)), epoch=msg.epoch)
                 return []
             if self.born is not None or msg.to != self.me:
@@ -655,22 +707,30 @@ class GateNode(_Node):
                     self._refused[c] = (now, tuple(in_the_way))
             elif isinstance(msg, kernel.RegisterCall):
                 if self._envelope is not None:                   # (else: where the machine stands is not known yet)
+                    prev_epoch = gate.epoch
                     entered = self._enter(msg.epoch)
                     msgs, claims = gate.on_register_call(msg, self._close())
+                    if gate.epoch != prev_epoch:
+                        self._dirty = True
                     return self._did("register", (msgs, entered + claims), epoch=msg.epoch)
             elif isinstance(msg, Bound):
                 if msg.epoch >= gate.epoch and self._envelope is not None:
                     entered = self._enter(msg.epoch)
                     idle = set(msg.cells) - {c for (_, c) in gate.held}
                     msgs, claims = gate.attest(idle, self._close(idle))
+                    if claims and not self._dirty:
+                        self._append_said(c for name, (_, c), _ in claims if name == "Attest")
                     return self._did("release", (msgs, entered + claims))
             elif isinstance(msg, kernel.Grant):
                 expiry = self.link.to_local(line, msg.expiry, now)
                 if expiry is None:                               # its time cannot be told within eps: as if lost
                     self.dropped += 1
                     return []
+                prev_epoch = gate.epoch
                 entered = self._enter(msg.gid[0])
                 msgs, claims = gate.on_grant(dataclasses.replace(msg, expiry=expiry), now)
+                if gate.epoch != prev_epoch:
+                    self._dirty = True
                 return self._did("grant", (msgs, entered + claims))
             return []
 
@@ -722,7 +782,10 @@ class GateNode(_Node):
                     del self._unneeded[c]
                     self._asked.pop(c, None)
                     self._refused.pop(c, None)
-                out += self._did("release", gate.attest(back, self._close(back)))
+                msgs, claims = gate.attest(back, self._close(back))
+                if claims and not self._dirty:
+                    self._append_said(c for name, (_, c), _ in claims if name == "Attest")
+                out += self._did("release", (msgs, claims))
             # 2. ask: what is lacking, or ends soon
             until, t = self._open[1], now + self.cfg.eps + self.renew
             cells = tuple(c for c in sorted(env) if until.get(c, NEVER) <= t)
@@ -771,6 +834,22 @@ class GateNode(_Node):
             return {"epoch": self.born is not None, "settling": now < self._settled,
                     "clock": line is None or not self.link.usable(line, now),
                     "lacking": len(lacking), "in_the_way": in_the_way}
+        finally:
+            self.lock.release()
+
+    def blocked_cells(self, cells: Iterable[int] | None = None, wait: bool = True) -> dict[str, frozenset[int]] | None:
+        """Per blocking machine name, the cells among `cells` (or `_need` when omitted) that are currently refused
+        on its account."""
+        if not self.lock.acquire(blocking=wait):
+            return None
+        try:
+            scope = self._need if cells is None else frozenset(cells)
+            lacking = self.missing(scope)
+            out: dict[str, set[int]] = {}
+            for c in lacking:
+                for a in self._refused.get(c, (0, ()))[1]:
+                    out.setdefault(self.setup.machines[a], set()).add(c)
+            return {name: frozenset(cs) for name, cs in out.items()}
         finally:
             self.lock.release()
 
