@@ -26,6 +26,7 @@ CAP プロトコルの完全な Python 実装。Machine Agent と Site Agent の
 | `machine_model.py` | LLM/SLM 統合インターフェース（assess, propose, Entity Descriptor generate/update/validate/interact） |
 | `machine_model_*.py` | 5 バックエンド: Claude, Gemini, OpenAI, Ollama, Fake (rule-based) |
 | `entity_generator.py` | Entity Descriptor 記述子生成（Ochiai et al., 2304.04498 Steps 1-10） |
+| `authority/` | The authority kernel for space (cap-spec RFC-0004): `kernel` (the arbiter and the gate as state machines, without I/O), `node` (a clock, a journal, the request and release policy, the doorway between a gate and its drive), `cells`, `clock`, `journal`, `codec` |
 
 ### クイックスタート
 

@@ -12,6 +12,13 @@ Copyright 2026 CAP Authors
 ## [Unreleased]
 
 ### Added
+- `cap_sdk.authority` - the authority kernel of cap-spec RFC-0004: `kernel` (the arbiter and the gate as plain
+  state machines, without I/O), `node` (the two as running processes: a clock, a journal, the policy of what is
+  asked for and given back, the door between a gate and its drive), `cells`, `clock`, `journal`, `codec`
+  (`CapFrame.authority`). Tests under `tests/authority/`: every step of the kernel replayed on the model proved in
+  cap-spec (`check_refinement.py`), a simulated site with faults judged on the true stopping envelopes
+  (`site_sim.py`), the nodes' own rules, the journal, the clock and the wire, and each of those rules taken out in
+  turn (`test_rules_needed.py`).
 - SPDX-License-Identifier headers across all sources.
 - Repo-level governance: LICENSE, NOTICE, CODE_OF_CONDUCT.md,
   TRADEMARK_POLICY.md, `.github/` issue + PR templates, FUNDING.yml.
