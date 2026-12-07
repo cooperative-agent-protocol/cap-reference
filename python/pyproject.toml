@@ -41,14 +41,18 @@ dependencies = [
 # `codegen = [grpcio-tools>=1.81.0rc1]` extra was removed because it was
 # unsatisfiable against protobuf>=7.35 (grpcio-tools bundles a protobuf<6
 # runtime), which broke `uv sync`/`uv lock` from a clean checkout.
+authority = [
+    "numpy>=1.24",
+]
 dev = [
+    "numpy>=1.24",
     "pytest>=8.0",
     "pytest-asyncio>=0.23",
 ]
 
 [project.urls]
-Repository = "https://github.com/R-Okauchi/cap"
-Documentation = "https://github.com/R-Okauchi/cap/tree/main/cap-spec/docs/specification"
+Repository = "https://github.com/cooperative-agent-protocol/cap-reference"
+Documentation = "https://github.com/cooperative-agent-protocol/cap-spec"
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
