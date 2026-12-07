@@ -128,7 +128,7 @@ class TestGenerateFakeEntity:
         }
         result = generate_fake_entity(info)
         assert result["entity_id"] == "exc-01"
-        assert "バックホウ" in result["canonical_name"]
+        assert "Excavator" in result["canonical_name"]
         assert len(result["sub_objects"]) >= 2
         assert any("excavate" in s for s in result["manager"]["available_skills"])
 
@@ -140,7 +140,7 @@ class TestGenerateFakeEntity:
         }
         result = generate_fake_entity(info)
         assert result["entity_id"] == "truck-01"
-        assert "ダンプトラック" in result["canonical_name"]
+        assert "Dump Truck" in result["canonical_name"]
         assert len(result["sub_objects"]) >= 2
 
     def test_unknown_machine_type(self):

@@ -3,7 +3,7 @@
 
 """FakeMachineModel — rule-based implementation for testing.
 
-No external dependencies. Uses simple heuristics and Japanese templates
+No external dependencies. Uses simple heuristics and English templates
 to generate situation assessments, adjustment proposals, and state descriptions.
 """
 
@@ -33,7 +33,7 @@ class FakeMachineModel(MachineModelInterface):
         fuel = machine_state.get("fuel_percent", 100.0)
         facts["fuel_percent"] = f"{fuel:.1f}"
         if fuel < 20:
-            warnings.append(f"燃料残量低下({fuel:.0f}%)")
+            warnings.append(f"Low fuel remaining ({fuel:.0f}%)")
 
         # Check task progress
         progress = task_context.get("completion_ratio", 0.0)
@@ -44,16 +44,16 @@ class FakeMachineModel(MachineModelInterface):
         facts["mode"] = mode
 
         if warnings:
-            summary = "注意事項あり: " + "; ".join(warnings)
-            action = "Site Agent に報告し、指示を待つ"
+            summary = "Warnings detected: " + "; ".join(warnings)
+            action = "Report to Site Agent and await instructions"
             confidence = 0.8
         elif progress > 0.8:
-            summary = f"タスク順調に進行中（進捗 {progress*100:.0f}%）、完了間近"
-            action = "現在の計画を継続"
+            summary = f"Task progressing smoothly ({progress*100:.0f}% complete), nearing completion"
+            action = "Continue current plan"
             confidence = 0.9
         else:
-            summary = f"通常稼働中（進捗 {progress*100:.0f}%）"
-            action = "現在の計画を継続"
+            summary = f"Operating normally ({progress*100:.0f}% complete)"
+            action = "Continue current plan"
             confidence = 0.95
 
         return SituationAssessment(
@@ -69,26 +69,26 @@ class FakeMachineModel(MachineModelInterface):
         task_context: dict[str, Any],
         issue: str,
     ) -> AdjustmentProposal:
-        if "硬" in issue or "hard" in issue.lower():
+        if "hard" in issue.lower():
             return AdjustmentProposal(
-                proposal_summary="掘削深度を0.3m浅くすることを提案。土質が硬いため、効率改善が見込まれる。",
+                proposal_summary="Propose reducing excavation depth by 0.3 m to improve efficiency in hard soil.",
                 proposed_parameters={"depth_reduction_m": "0.3"},
-                expected_outcome="サイクルタイム短縮、バケット負荷低減",
+                expected_outcome="Shorter cycle time and reduced bucket load",
                 confidence=0.7,
             )
 
-        if "障害" in issue or "obstacle" in issue.lower():
+        if "obstacle" in issue.lower():
             return AdjustmentProposal(
-                proposal_summary="障害物を回避するため、作業範囲の調整を提案。",
+                proposal_summary="Propose adjusting the working envelope to avoid the obstacle.",
                 proposed_parameters={"avoid_obstacle": "true"},
-                expected_outcome="安全な作業継続",
+                expected_outcome="Safe continuation of work",
                 confidence=0.6,
             )
 
         return AdjustmentProposal(
-            proposal_summary=f"問題「{issue}」に対して、作業パラメータの見直しを提案。",
+            proposal_summary=f"Propose reviewing operating parameters for issue '{issue}'.",
             proposed_parameters={},
-            expected_outcome="状況改善",
+            expected_outcome="Improved operating condition",
             confidence=0.5,
         )
 
@@ -108,18 +108,18 @@ class FakeMachineModel(MachineModelInterface):
 
         fuel = machine_state.get("fuel_percent", 100.0)
         if fuel < 30:
-            rules.append(f"燃料残量 {fuel:.0f}% — 長時間作業は避け、給油を優先")
-            knowledge.append("低燃料状態を検知")
+            rules.append(f"Fuel remaining {fuel:.0f}% — avoid prolonged tasks and prioritize refueling")
+            knowledge.append("Low fuel condition detected")
 
         task = task_context.get("skill", "")
         if task == "construction.excavate_batch":
-            rules.append("掘削中: バケット満載で旋回速度を制限")
-            rules.append("掘削深度が目標に達したらサイクル完了を報告")
-            knowledge.append("掘削タスクの標準手順を適用中")
+            rules.append("During excavation: limit swing speed when the bucket is full")
+            rules.append("Report cycle completion once excavation depth reaches target")
+            knowledge.append("Applying standard excavation task procedure")
         elif task == "construction.haul_route":
-            rules.append("搬出中: 積載時は最高速度を 20km/h に制限")
-            rules.append("ダンプゾーン到着時は排土手順に遷移")
-            knowledge.append("搬出タスクの標準手順を適用中")
+            rules.append("During haul: limit maximum speed to 20 km/h while loaded")
+            rules.append("Transition to dump procedure upon arrival at dump zone")
+            knowledge.append("Applying standard haul task procedure")
 
         return {
             "interaction_rules": rules,
@@ -137,13 +137,13 @@ class FakeMachineModel(MachineModelInterface):
 
         fuel = machine_state.get("fuel_percent", 100.0)
         if fuel < 10:
-            anomalies.append(f"燃料残量危険 ({fuel:.0f}%)")
-            suggestions.append("即座に safe_stop し給油を要請")
+            anomalies.append(f"Critical fuel level ({fuel:.0f}%)")
+            suggestions.append("Enter safe_stop immediately and request refueling")
 
         mode = machine_state.get("mode", "")
         if mode == "safe_stop":
-            anomalies.append("安全停止状態")
-            suggestions.append("原因を確認し Site Agent に報告")
+            anomalies.append("Machine is in safe_stop mode")
+            suggestions.append("Inspect root cause and report to Site Agent")
 
         return {
             "valid": len(anomalies) == 0,
@@ -157,21 +157,21 @@ class FakeMachineModel(MachineModelInterface):
         target_entity: dict[str, Any],
         task_context: dict[str, Any],
     ) -> dict[str, Any]:
-        self_name = self_entity.get("canonical_name", "機械")
-        target_name = target_entity.get("canonical_name", "対象")
-        skill = task_context.get("skill", "作業")
+        self_name = self_entity.get("canonical_name", "machine")
+        target_name = target_entity.get("canonical_name", "target")
+        skill = task_context.get("skill", "operation")
         volume = task_context.get("target_volume_m3", 0)
 
         steps = [
-            f"{self_name}が{target_name}に接近",
-            f"{skill}を開始",
-            f"作業パラメータに従い実行",
-            f"完了後に ProgressEvent を送信",
+            f"{self_name} approaches {target_name}",
+            f"Start {skill}",
+            "Execute according to operating parameters",
+            "Send ProgressEvent upon completion",
         ]
 
         return {
             "interaction_type": skill,
-            "predicted_outcome": f"{self_name}が{target_name}で{skill}を実行。目標: {volume}m³",
+            "predicted_outcome": f"{self_name} executes {skill} on {target_name}. Target: {volume}m³",
             "expected_state_changes": [
                 {"entity_id": target_entity.get("entity_id", ""), "property": "volume_m3", "from": "current", "to": f"-{volume}"},
             ],
@@ -201,31 +201,28 @@ class FakeMachineModel(MachineModelInterface):
 
         # No instruction → idle
         if not instruction:
-            return {"text": "指示待機中。現在の状態を監視。", "tool_calls": []}
+            return {"text": "Awaiting instructions. Monitoring current state.", "tool_calls": []}
 
         # New instruction received → first read state
         if "new_instruction" in last_user or "WorkOrder" in last_user:
             tool_calls.append({"tool_name": "read_state", "arguments": {}})
-            return {"text": "新しい指示を受信。まず自機の状態を確認。", "tool_calls": tool_calls}
+            return {"text": "New instruction received. Checking own machine state first.", "tool_calls": tool_calls}
 
         has_state = "position" in last_user.lower() or "State:" in last_user
         has_tool_result = "Tool result" in last_user
         instruction_lower = instruction.lower()
 
         # Classify instruction
-        is_move = any(kw in instruction for kw in ["直進", "前進", "移動", "進め"])
-        is_move = is_move or any(kw in instruction_lower for kw in ["move", "forward", "go straight"])
-        is_excavate = any(kw in instruction for kw in ["掘", "掘削", "積"])
-        is_excavate = is_excavate or "excavat" in instruction_lower
-        is_haul = any(kw in instruction for kw in ["運", "搬", "ダンプ"])
-        is_haul = is_haul or "haul" in instruction_lower
+        is_move = any(kw in instruction_lower for kw in ["move", "forward", "go straight", "advance"])
+        is_excavate = any(kw in instruction_lower for kw in ["excavat", "dig", "load"])
+        is_haul = any(kw in instruction_lower for kw in ["haul", "transport", "dump"])
 
         # After state read, decide action using available tools
         if has_state and has_tool_result:
             if is_move:
                 if "read_environment" not in last_user:
                     tool_calls.append({"tool_name": "read_environment", "arguments": {}})
-                    text = "移動指示。周辺環境を確認。"
+                    text = "Move instruction received. Checking surrounding environment."
                 else:
                     # Prefer semantic tools (return_to_load) over drive_to
                     move_tool = resolver.find_return_tool() or resolver.find_move_tool()
@@ -236,40 +233,40 @@ class FakeMachineModel(MachineModelInterface):
                         })
                         tool_calls.append({
                             "tool_name": "report_to_site",
-                            "arguments": {"report_type": "milestone", "summary": "移動開始"},
+                            "arguments": {"report_type": "milestone", "summary": "Move started"},
                         })
-                        text = "環境確認完了。移動を開始。"
+                        text = "Environment check complete. Starting movement."
             elif is_excavate:
                 dig_tool = resolver.find_dig_tool()
                 if dig_tool:
                     tool_calls.append({"tool_name": dig_tool, "arguments": {}})
                     tool_calls.append({
                         "tool_name": "report_to_site",
-                        "arguments": {"report_type": "milestone", "summary": "掘削開始"},
+                        "arguments": {"report_type": "milestone", "summary": "Excavation started"},
                     })
-                    text = "掘削を開始。"
+                    text = "Starting excavation."
             elif is_haul:
                 haul_tool = resolver.find_haul_tool()
                 if haul_tool:
                     tool_calls.append({"tool_name": haul_tool, "arguments": {}})
                     tool_calls.append({
                         "tool_name": "report_to_site",
-                        "arguments": {"report_type": "milestone", "summary": "運搬開始"},
+                        "arguments": {"report_type": "milestone", "summary": "Haul started"},
                     })
-                    text = "運搬を開始。"
+                    text = "Starting haul."
             else:
-                text = f"指示を解釈中: {instruction}"
+                text = f"Interpreting instruction: {instruction}"
 
         # Completion signals
-        if "到着" in last_user or "完了" in last_user or "SUCCEEDED" in last_user:
+        if "arrived" in last_user.lower() or "completed" in last_user.lower() or "SUCCEEDED" in last_user:
             tool_calls.append({
                 "tool_name": "report_to_site",
-                "arguments": {"report_type": "completion", "summary": "タスク完了"},
+                "arguments": {"report_type": "completion", "summary": "Task completed"},
             })
-            return {"text": "タスク完了を報告。", "tool_calls": tool_calls, "done": True}
+            return {"text": "Reporting task completion.", "tool_calls": tool_calls, "done": True}
 
         if not tool_calls and not text:
-            text = "状態を監視中。進行中のアクションの完了を待機。"
+            text = "Monitoring state. Waiting for in-flight action to complete."
 
         return {"text": text, "tool_calls": tool_calls}
 
@@ -284,9 +281,9 @@ class FakeMachineModel(MachineModelInterface):
         for line in lines:
             line_lower = line.lower()
             is_important = any(kw in line_lower for kw in [
-                "instruction", "指示", "milestone", "error", "エラー",
-                "completed", "完了", "failed", "失敗", "approval", "承認",
-                "obstacle", "障害", "warning", "警告", "decision", "判断",
+                "instruction", "milestone", "error",
+                "completed", "failed", "approval",
+                "obstacle", "warning", "decision",
             ])
             if is_important:
                 key_lines.append(line)
@@ -303,17 +300,17 @@ class FakeMachineModel(MachineModelInterface):
         self,
         machine_state: dict[str, Any],
     ) -> str:
-        machine_id = machine_state.get("machine_id", "不明")
-        mode = machine_state.get("mode", "不明")
+        machine_id = machine_state.get("machine_id", "unknown")
+        mode = machine_state.get("mode", "unknown")
         fuel = machine_state.get("fuel_percent", 0.0)
-        task = machine_state.get("active_task", "なし")
+        task = machine_state.get("active_task", "none")
 
         pos_x = machine_state.get("position_x", 0.0)
         pos_y = machine_state.get("position_y", 0.0)
 
         return (
-            f"{machine_id}: モード={mode}, 燃料={fuel:.0f}%, "
-            f"位置=({pos_x:.1f}, {pos_y:.1f}), タスク={task}"
+            f"{machine_id}: mode={mode}, fuel={fuel:.0f}%, "
+            f"position=({pos_x:.1f}, {pos_y:.1f}), task={task}"
         )
 
 

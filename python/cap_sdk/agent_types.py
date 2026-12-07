@@ -394,20 +394,20 @@ class PerceptionSummary(BaseModel):
     Integrated: obstacle_in_swing_zone, swing_zone_clear (combines both sources)
     """
 
-    # CAP/V2V由来
+    # Derived from CAP / V2V
     nearest_machine_m: float | None = None
     truck_ready: bool = False
 
-    # LiDAR由来 (ローカルセンサ)
+    # Derived from LiDAR (local sensor)
     nearest_obstacle_m: float | None = None
     detected_obstacles: list[dict] = []
     terrain_height_at_front_m: float | None = None
 
-    # Task affordances (V2V + LiDAR統合)
+    # Task affordances (V2V + LiDAR integrated)
     load_point_visible: bool = False
     dump_area_free: bool = True
 
-    # 統合判定
+    # Integrated assessment
     obstacle_in_swing_zone: bool = False
     swing_zone_clear: bool = True
 

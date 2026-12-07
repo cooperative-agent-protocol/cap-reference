@@ -56,7 +56,7 @@ class TestFakeMachineModel:
             machine_state={"fuel_percent": 15, "mode": "idle"},
             task_context={},
         )
-        assert "燃料" in result.summary  # Should mention fuel in warning
+        assert "fuel" in result.summary.lower()  # Should mention fuel in warning
 
     @pytest.mark.asyncio()
     async def test_propose_adjustment(self, model):

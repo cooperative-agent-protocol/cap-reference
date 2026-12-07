@@ -33,66 +33,66 @@ logger = logging.getLogger(__name__)
 # --------------------------------------------------------------------------- #
 
 ENTITY_SYSTEM_PROMPT = """\
-あなたは建設機械の Entity Descriptor を生成する AI です。
-Entity Descriptor は人間が読める言語的記述と、機械が参照可能な型付きプロパティの両方を持つ
-オブジェクト表現です（Ochiai et al., 2304.04498）。
+You are an AI that generates Entity Descriptors for construction machinery.
+An Entity Descriptor is an object representation carrying both human-readable linguistic
+descriptions and machine-readable typed properties (Ochiai et al., 2304.04498).
 
-以下の手順で Entity Descriptor を生成してください:
+Generate the Entity Descriptor using the following steps:
 
-Step 1: mainObj を定義し、subObjList を列挙する
-  - mainObj: 機械の識別情報（ID、型、名前）
-  - subObjList: 機械の構成要素（外観、性能、センサ、アクチュエータ、安全装置 等）
+Step 1: Define mainObj and enumerate subObjList
+  - mainObj: Machine identification (ID, type, name)
+  - subObjList: Machine components (appearance, performance, sensors, actuators, safety devices, etc.)
 
-Step 2: skills と knowledge を追加する
-  - skills: この機械が実行できるスキル（capabilities から導出）
-  - knowledge: この機械が持つドメイン知識（作業手順、安全規則 等）
+Step 2: Add skills and knowledge
+  - skills: Skills this machine can execute (derived from capabilities)
+  - knowledge: Domain knowledge held by this machine (operating procedures, safety rules, etc.)
 
-Step 3: 各 subObj に具体的な状態を設定する
-  - 数値プロパティには単位とデータ型を付与
-  - 初期状態を記述
+Step 3: Assign concrete states to each subObj
+  - Attach units and data types to numeric properties
+  - Describe the initial state
 
-Step 4: 初期状態が妥当か検証する
-  - プロパティ間の矛盾がないことを確認
+Step 4: Validate that the initial state is consistent
+  - Confirm there are no contradictions among properties
 
-入力される機械情報に基づき、以下の JSON 形式で Entity Descriptor を出力してください。
-JSON のみを出力し、説明は不要です。
+Based on the input machine information, output the Entity Descriptor in the JSON format below.
+Output JSON only, with no additional explanation.
 
 {
-  "entity_id": "機械ID",
+  "entity_id": "machine_id",
   "entity_type": "machine",
-  "canonical_name": "人間が読める日本語名",
+  "canonical_name": "human-readable display name",
   "properties": [
-    {"key": "プロパティ名", "value": "値", "unit": "単位", "dtype": "float|int|string|enum|bool"}
+    {"key": "property_name", "value": "value", "unit": "unit", "dtype": "float|int|string|enum|bool"}
   ],
   "sub_objects": [
     {
-      "sub_obj_id": "コンポーネントID",
-      "sub_obj_type": "コンポーネント種別",
-      "description": "自然言語による説明",
+      "sub_obj_id": "component_id",
+      "sub_obj_type": "component_type",
+      "description": "natural-language description",
       "properties": [
-        {"key": "名前", "value": "値", "unit": "単位", "dtype": "型"}
+        {"key": "name", "value": "value", "unit": "unit", "dtype": "dtype"}
       ]
     }
   ],
-  "state_description": "現在の状態を自然言語で記述",
+  "state_description": "natural-language description of the current state",
   "manager": {
-    "available_skills": ["スキル1", "スキル2"],
-    "interaction_rules": ["ルール1（自然言語）", "ルール2"],
+    "available_skills": ["skill_1", "skill_2"],
+    "interaction_rules": ["rule_1 (natural language)", "rule_2"],
     "relations": []
   }
 }
 """
 
 ENTITY_USER_PROMPT_TEMPLATE = """\
-以下の建設機械の Entity Descriptor を生成してください。
+Generate an Entity Descriptor for the following construction machine.
 
-機械ID: {machine_id}
-機械タイプ: {machine_type}
-HALプロファイル: {hal_profile}
-ソフトウェアバージョン: {software_version}
-スキル一覧:
+Machine ID: {machine_id}
+Machine Type: {machine_type}
+HAL Profile: {hal_profile}
+Software Version: {software_version}
+Skills:
 {capabilities_text}
-メタデータ:
+Metadata:
 {metadata_text}
 """
 
@@ -115,8 +115,8 @@ def build_entity_user_prompt(machine_info: dict[str, Any]) -> str:
         machine_type=machine_info.get("machine_type", "unknown"),
         hal_profile=machine_info.get("hal_profile", "unknown"),
         software_version=machine_info.get("software_version", "0.0.0"),
-        capabilities_text="\n".join(caps_lines) or "  (なし)",
-        metadata_text="\n".join(meta_lines) or "  (なし)",
+        capabilities_text="\n".join(caps_lines) or "  (none)",
+        metadata_text="\n".join(meta_lines) or "  (none)",
     )
 
 
@@ -125,32 +125,32 @@ def build_entity_user_prompt(machine_info: dict[str, Any]) -> str:
 # --------------------------------------------------------------------------- #
 
 MANAGER_UPDATE_SYSTEM_PROMPT = """\
-あなたは建設機械の Entity Descriptor (Entity Descriptor) のマネージャーオブジェクトを
-動的に更新する AI です（Ochiai et al., 2304.04498 Step 5-8）。
+You are an AI that dynamically updates the manager object of a construction machine's
+Entity Descriptor (Ochiai et al., 2304.04498 Steps 5-8).
 
-機械の現在状態とタスクコンテキストに基づき、以下を更新してください:
-- interaction_rules: 現在の状況に適した行動ルール
-- state_transition_rules: 状態遷移条件（例: "燃料 < 20% → 給油要請"）
-- current_knowledge: 現在の観測から得たドメイン知識
+Based on the machine's current state and task context, update the following:
+- interaction_rules: behavioral rules appropriate for the current situation
+- state_transition_rules: state transition conditions (e.g., "fuel < 20% -> request refueling")
+- current_knowledge: domain knowledge derived from current observations
 
-JSON のみを出力してください:
+Output JSON only:
 {
-  "interaction_rules": ["ルール1", "ルール2"],
-  "state_transition_rules": ["遷移ルール1", "遷移ルール2"],
-  "current_knowledge": ["知識1", "知識2"]
+  "interaction_rules": ["rule_1", "rule_2"],
+  "state_transition_rules": ["transition_rule_1", "transition_rule_2"],
+  "current_knowledge": ["knowledge_1", "knowledge_2"]
 }
 """
 
 VALIDATE_STATE_SYSTEM_PROMPT = """\
-あなたは建設機械の Entity Descriptor 状態を検証する AI です（Ochiai et al., 2304.04498 Step 5）。
+You are an AI that validates the Entity Descriptor state of a construction machine (Ochiai et al., 2304.04498 Step 5).
 
-Entity Descriptor のプロパティと機械の実際の状態を比較し、矛盾や異常を検出してください。
+Compare the Entity Descriptor properties against the machine's actual state and detect contradictions or anomalies.
 
-JSON のみを出力してください:
+Output JSON only:
 {
   "valid": true/false,
-  "anomalies": ["異常1", "異常2"],
-  "suggestions": ["提案1", "提案2"]
+  "anomalies": ["anomaly_1", "anomaly_2"],
+  "suggestions": ["suggestion_1", "suggestion_2"]
 }
 """
 
@@ -159,20 +159,20 @@ JSON のみを出力してください:
 # --------------------------------------------------------------------------- #
 
 INTERACTION_SYSTEM_PROMPT = """\
-あなたは建設機械の Entity Descriptor 間インタラクションをシミュレートする AI です
-（Ochiai et al., 2304.04498 Step 9-10）。
+You are an AI that simulates interactions between construction machine Entity Descriptors
+(Ochiai et al., 2304.04498 Steps 9-10).
 
-2 つの Entity Descriptor（機械と対象）のプロパティ・スキル・状態を見て、
-インタラクションの結果を予測し、実行手順（stepObjList）を生成してください。
+Inspect the properties, skills, and states of the two Entity Descriptors (machine and target),
+predict the interaction outcome, and generate the execution steps (stepObjList).
 
-JSON のみを出力してください:
+Output JSON only:
 {
-  "interaction_type": "掘削/積込/搬出/排土 等",
-  "predicted_outcome": "予測される結果の自然言語記述",
+  "interaction_type": "excavate/load/haul/dump/etc.",
+  "predicted_outcome": "natural-language description of the predicted outcome",
   "expected_state_changes": [
-    {"entity_id": "対象Entity Descriptor ID", "property": "変化するプロパティ", "from": "現在値", "to": "予測値"}
+    {"entity_id": "target Entity Descriptor ID", "property": "changed property", "from": "current value", "to": "predicted value"}
   ],
-  "step_list": ["手順1", "手順2", "手順3"],
+  "step_list": ["step_1", "step_2", "step_3"],
   "confidence": 0.0-1.0
 }
 """
@@ -181,28 +181,28 @@ JSON のみを出力してください:
 def build_manager_update_prompt(machine_state: dict, task_context: dict) -> str:
     """Build prompt for dynamic manager update."""
     return (
-        f"機械状態: {json.dumps(machine_state, ensure_ascii=False)}\n"
-        f"タスク情報: {json.dumps(task_context, ensure_ascii=False)}\n\n"
-        "現在の状況に適した managerObj の更新内容を生成してください。"
+        f"Machine state: {json.dumps(machine_state, ensure_ascii=False)}\n"
+        f"Task context: {json.dumps(task_context, ensure_ascii=False)}\n\n"
+        "Generate managerObj updates appropriate for the current situation."
     )
 
 
 def build_validate_state_prompt(entity_descriptor: dict, machine_state: dict) -> str:
     """Build prompt for state validation."""
     return (
-        f"Entity Descriptor記述: {json.dumps(entity_descriptor, ensure_ascii=False)}\n"
-        f"実際の機械状態: {json.dumps(machine_state, ensure_ascii=False)}\n\n"
-        "Entity Descriptor の状態と実際の状態に矛盾や異常がないか検証してください。"
+        f"Entity Descriptor: {json.dumps(entity_descriptor, ensure_ascii=False)}\n"
+        f"Actual machine state: {json.dumps(machine_state, ensure_ascii=False)}\n\n"
+        "Verify whether there are any contradictions or anomalies between the Entity Descriptor state and the actual state."
     )
 
 
 def build_interaction_prompt(self_entity: dict, target_entity: dict, task_context: dict) -> str:
     """Build prompt for Entity Descriptor interaction simulation."""
     return (
-        f"機械 Entity Descriptor: {json.dumps(self_entity, ensure_ascii=False)}\n"
-        f"対象 Entity Descriptor: {json.dumps(target_entity, ensure_ascii=False)}\n"
-        f"タスク情報: {json.dumps(task_context, ensure_ascii=False)}\n\n"
-        "この機械が対象に対して実行するインタラクションを予測し、実行手順を生成してください。"
+        f"Machine Entity Descriptor: {json.dumps(self_entity, ensure_ascii=False)}\n"
+        f"Target Entity Descriptor: {json.dumps(target_entity, ensure_ascii=False)}\n"
+        f"Task context: {json.dumps(task_context, ensure_ascii=False)}\n\n"
+        "Predict the interaction this machine will execute on the target and generate the execution steps."
     )
 
 
@@ -289,13 +289,13 @@ def parse_entity_json(text: str) -> dict[str, Any]:
 
 # Machine type name mapping
 _MACHINE_TYPE_NAMES: dict[str, tuple[str, str]] = {
-    "MACHINE_TYPE_EXCAVATOR": ("バックホウ", "excavator"),
-    "MACHINE_TYPE_DUMP_TRUCK": ("ダンプトラック", "dump_truck"),
-    "MACHINE_TYPE_DOZER": ("ブルドーザー", "dozer"),
-    "MACHINE_TYPE_GRADER": ("グレーダー", "grader"),
-    "MACHINE_TYPE_LOADER": ("ローダー", "loader"),
-    "MACHINE_TYPE_ROLLER": ("ローラー", "roller"),
-    "MACHINE_TYPE_CRANE": ("クレーン", "crane"),
+    "MACHINE_TYPE_EXCAVATOR": ("Excavator", "excavator"),
+    "MACHINE_TYPE_DUMP_TRUCK": ("Dump Truck", "dump_truck"),
+    "MACHINE_TYPE_DOZER": ("Dozer", "dozer"),
+    "MACHINE_TYPE_GRADER": ("Grader", "grader"),
+    "MACHINE_TYPE_LOADER": ("Loader", "loader"),
+    "MACHINE_TYPE_ROLLER": ("Roller", "roller"),
+    "MACHINE_TYPE_CRANE": ("Crane", "crane"),
 }
 
 # Excavator-specific sub-objects template
@@ -303,7 +303,7 @@ _EXCAVATOR_SUB_OBJECTS = [
     {
         "sub_obj_id": "boom_arm_bucket",
         "sub_obj_type": "work_equipment",
-        "description": "ブーム・アーム・バケットの作業装置。掘削・積込の主要機構。",
+        "description": "Boom, arm, and bucket work attachment; primary mechanism for excavation and loading.",
         "properties": [
             {"key": "boom_length_m", "value": "5.7", "unit": "m", "dtype": "float"},
             {"key": "arm_length_m", "value": "2.9", "unit": "m", "dtype": "float"},
@@ -313,7 +313,7 @@ _EXCAVATOR_SUB_OBJECTS = [
     {
         "sub_obj_id": "undercarriage",
         "sub_obj_type": "mobility",
-        "description": "クローラ式走行装置。不整地走行と旋回を担当。",
+        "description": "Crawler undercarriage providing rough-terrain travel and slewing support.",
         "properties": [
             {"key": "track_type", "value": "crawler", "unit": "", "dtype": "enum"},
             {"key": "max_travel_speed_kmh", "value": "5.5", "unit": "km/h", "dtype": "float"},
@@ -322,7 +322,7 @@ _EXCAVATOR_SUB_OBJECTS = [
     {
         "sub_obj_id": "cab",
         "sub_obj_type": "operator_interface",
-        "description": "オペレータキャブ。手動操作・テレオペ・自律切替の操作インターフェース。",
+        "description": "Operator cab providing manual, teleoperation, and autonomy mode switching controls.",
         "properties": [
             {"key": "has_ac", "value": "true", "unit": "", "dtype": "bool"},
             {"key": "rops_certified", "value": "true", "unit": "", "dtype": "bool"},
@@ -334,7 +334,7 @@ _DUMP_SUB_OBJECTS = [
     {
         "sub_obj_id": "vessel",
         "sub_obj_type": "cargo",
-        "description": "ダンプベッセル（荷台）。土砂の積載・排土を担当。",
+        "description": "Dump vessel (bed) for carrying and discharging excavated material.",
         "properties": [
             {"key": "capacity_m3", "value": "6.0", "unit": "m³", "dtype": "float"},
             {"key": "dump_angle_deg", "value": "70", "unit": "°", "dtype": "float"},
@@ -343,7 +343,7 @@ _DUMP_SUB_OBJECTS = [
     {
         "sub_obj_id": "drivetrain",
         "sub_obj_type": "mobility",
-        "description": "駆動系。搬出路での走行を担当。",
+        "description": "Drivetrain responsible for travel along haul roads.",
         "properties": [
             {"key": "drive_type", "value": "6x4", "unit": "", "dtype": "enum"},
             {"key": "max_speed_kmh", "value": "30", "unit": "km/h", "dtype": "float"},
@@ -358,10 +358,10 @@ def generate_fake_entity(machine_info: dict[str, Any]) -> dict[str, Any]:
     machine_type = machine_info.get("machine_type", "MACHINE_TYPE_UNSPECIFIED")
     hal_profile = machine_info.get("hal_profile", "unknown")
 
-    ja_name, _ = _MACHINE_TYPE_NAMES.get(machine_type, ("不明な機械", "unknown"))
+    display_name, _ = _MACHINE_TYPE_NAMES.get(machine_type, ("Unknown Machine", "unknown"))
     # Append a number suffix if present in machine_id
     suffix = machine_id.split("-")[-1] if "-" in machine_id else ""
-    canonical_name = f"{ja_name}{suffix}号機" if suffix and suffix.isdigit() else ja_name
+    canonical_name = f"{display_name} #{suffix}" if suffix and suffix.isdigit() else display_name
 
     skills = [cap["skill"] for cap in machine_info.get("capabilities", [])]
 
@@ -394,16 +394,16 @@ def generate_fake_entity(machine_info: dict[str, Any]) -> dict[str, Any]:
     if "EXCAVATOR" in machine_type:
         sub_objects = _EXCAVATOR_SUB_OBJECTS
         interaction_rules = [
-            "掘削は指定ゾーン内のみで実施",
-            "地中障害物検知時はテレオペに切替",
-            "積込時はダンプトラックの停止を確認してから旋回",
+            "Excavate only within the designated zone",
+            "Switch to teleoperation when underground obstacles are detected",
+            "Confirm the dump truck has stopped before swinging to load",
         ]
     elif "DUMP" in machine_type:
         sub_objects = _DUMP_SUB_OBJECTS
         interaction_rules = [
-            "積込地点では掘削機の積込完了を待機",
-            "搬出路上の障害物検知時は減速または停止",
-            "排土はダンプゾーン内のみで実施",
+            "Wait at the loading point until the excavator completes loading",
+            "Decelerate or stop when obstacles are detected on the haul road",
+            "Dump material only within the designated dump zone",
         ]
     else:
         sub_objects = []
@@ -415,7 +415,7 @@ def generate_fake_entity(machine_info: dict[str, Any]) -> dict[str, Any]:
         "canonical_name": canonical_name,
         "properties": properties,
         "sub_objects": sub_objects,
-        "state_description": f"{canonical_name}: 初期状態、待機中",
+        "state_description": f"{canonical_name}: initial state, idle",
         "manager": {
             "available_skills": skills,
             "interaction_rules": interaction_rules,

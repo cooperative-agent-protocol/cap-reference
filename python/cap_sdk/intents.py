@@ -5,7 +5,7 @@
 The legacy ``HAL.send_command(action, params)`` mutated controller
 state on every call. When Gemini batched multiple tool calls in a
 single think, the controller's timer reset repeatedly — visible as
-the "首ブンブン" arm oscillation. The idempotent guards added in
+rapid arm oscillation ("head-shaking" jitter). The idempotent guards added in
 ``excavator_controller.py`` and ``truck_controller.py`` were band-aids
 for an API that should have been state-declarative from the start.
 
