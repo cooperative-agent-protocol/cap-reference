@@ -44,6 +44,9 @@ dependencies = [
 authority = [
     "numpy>=1.24",
 ]
+harness = [
+    "anthropic>=0.40.0",
+]
 dev = [
     "numpy>=1.24",
     "pytest>=8.0",
@@ -53,6 +56,9 @@ dev = [
 [project.urls]
 Repository = "https://github.com/cooperative-agent-protocol/cap-reference"
 Documentation = "https://github.com/cooperative-agent-protocol/cap-spec"
+
+[tool.hatch.build.targets.wheel]
+packages = ["cap_sdk", "cap_harness"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
