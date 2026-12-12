@@ -14,6 +14,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import site_sim  # noqa: E402
+
 from cap_sdk.authority.cells import Grid  # noqa: E402
 
 FAULTS = "crash,cut,arbiter,gate,crash-lost,arbiter-reboot,gate-reboot,arbiter-lost,gate-lost"

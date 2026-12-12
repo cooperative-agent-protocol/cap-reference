@@ -18,12 +18,11 @@ from __future__ import annotations
 
 import datetime
 from pathlib import Path
-from typing import Tuple
 
 from cryptography import x509
-from cryptography.x509.oid import NameOID
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.x509.oid import NameOID
 
 
 def _generate_key() -> ec.EllipticCurvePrivateKey:
@@ -34,7 +33,7 @@ def _generate_key() -> ec.EllipticCurvePrivateKey:
 def generate_site_ca(
     site_id: str,
     validity_days: int = 365,
-) -> Tuple[x509.Certificate, ec.EllipticCurvePrivateKey]:
+) -> tuple[x509.Certificate, ec.EllipticCurvePrivateKey]:
     """Generate a self-signed site CA certificate.
 
     Args:
@@ -85,7 +84,7 @@ def generate_server_cert(
     server_id: str,
     hostnames: list[str] | None = None,
     validity_days: int = 365,
-) -> Tuple[x509.Certificate, ec.EllipticCurvePrivateKey]:
+) -> tuple[x509.Certificate, ec.EllipticCurvePrivateKey]:
     """Generate a server certificate signed by the site CA.
 
     Args:
@@ -151,7 +150,7 @@ def generate_machine_cert(
     ca_key: ec.EllipticCurvePrivateKey,
     machine_id: str,
     validity_days: int = 365,
-) -> Tuple[x509.Certificate, ec.EllipticCurvePrivateKey]:
+) -> tuple[x509.Certificate, ec.EllipticCurvePrivateKey]:
     """Generate a client certificate for a machine agent.
 
     The CN is set to machine_id per Ch09 §9.2.1. The Site Agent MUST verify

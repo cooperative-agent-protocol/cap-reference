@@ -16,10 +16,10 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from collections.abc import AsyncIterator
 from dataclasses import dataclass
-from typing import AsyncIterator
 
-from cap.v0.core import runtime_pb2, events_pb2, common_pb2
+from cap.v0.core import common_pb2, events_pb2, runtime_pb2
 
 from .base import TransportAdapter, TransportConfig
 
@@ -120,11 +120,11 @@ class MqttTransportAdapter(TransportAdapter):
         """Connect to the MQTT broker and subscribe to relevant topics."""
         try:
             import aiomqtt
-        except ImportError:
+        except ImportError as err:
             raise ImportError(
                 "aiomqtt is required for MQTT transport. "
                 "Install it with: pip install aiomqtt"
-            )
+            ) from err
 
         # Build MQTT client kwargs
         kwargs: dict = {

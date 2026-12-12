@@ -39,7 +39,6 @@ from .intents import (
     WaitForLoadIntent,
 )
 
-
 # Type alias for the controller's ``handle_command`` API. Returns
 # something like ``{"status": "ok"}`` or ``{"status": "error", ...}``.
 ControllerHandleCommand = Callable[

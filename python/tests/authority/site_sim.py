@@ -164,6 +164,7 @@ class World:
     def _over_the_wire(self, sender: str, out: node.Out) -> node.Out | None:
         """What the receiver reads off the bytes that the sender wrote."""
         from cap.v0.core import authority_pb2
+
         from cap_sdk.authority import codec
         data = codec.encode(self.setup, out).SerializeToString()
         return codec.decode(self.setup, authority_pb2.AuthorityFrame.FromString(data), sender=sender or None)

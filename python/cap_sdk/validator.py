@@ -20,8 +20,7 @@ Usage:
 
 from __future__ import annotations
 
-from cap.v0.core import runtime_pb2, common_pb2
-
+from cap.v0.core import common_pb2, runtime_pb2
 
 # Valid TaskState transitions (from, to) per Ch06 §6.1.4
 _VALID_TASK_TRANSITIONS: set[tuple[int, int]] = {

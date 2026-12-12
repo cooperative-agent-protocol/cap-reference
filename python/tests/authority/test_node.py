@@ -11,6 +11,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 import pytest
+
 from cap_sdk.authority import kernel
 from cap_sdk.authority.cells import Grid
 from cap_sdk.authority.clock import wall_epoch

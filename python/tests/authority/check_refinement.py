@@ -86,6 +86,7 @@ sys.path.insert(0, str(SDK))
 
 import authority_explore as explore  # noqa: E402
 import authority_inductive as model  # noqa: E402
+
 from cap_sdk.authority import kernel as protocol  # noqa: E402
 
 KERNEL = SDK / "cap_sdk" / "authority" / "kernel.py"

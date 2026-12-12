@@ -8,13 +8,11 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
+from collections.abc import Awaitable, Callable
 from pathlib import Path
-from typing import Callable, Awaitable
 
 import grpc
-
-from cap.v0.core import runtime_pb2, runtime_pb2_grpc
-from cap.v0.core import machine_agent_pb2, error_pb2, common_pb2
+from cap.v0.core import common_pb2, error_pb2, machine_agent_pb2, runtime_pb2, runtime_pb2_grpc
 
 from .frame import make_header
 from .security.rbac import RBACEnforcer

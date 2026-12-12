@@ -7,6 +7,7 @@ from __future__ import annotations
 import math
 
 import numpy as np
+
 from cap_sdk.authority import kernel
 from cap_sdk.authority.cells import Grid as AuthorityGrid
 from cap_sdk.authority.journal import Journal

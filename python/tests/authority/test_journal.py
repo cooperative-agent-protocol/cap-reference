@@ -8,6 +8,7 @@ import os
 import stat
 
 import pytest
+
 from cap_sdk.authority.journal import Journal
 
 

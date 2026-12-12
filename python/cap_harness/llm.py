@@ -407,8 +407,8 @@ class OpenAICompatibleMessagesClient:
             except Exception:  # noqa: BLE001
                 pass
             err = RuntimeError(f"HTTP {exc.code} from {url}: {err_body or exc.reason}")
-            setattr(err, "status_code", int(exc.code))
-            setattr(err, "headers", exc.headers)
+            err.status_code = int(exc.code)
+            err.headers = exc.headers
             raise classify(err) from exc
         except Exception as exc:  # noqa: BLE001
             raise classify(exc) from exc

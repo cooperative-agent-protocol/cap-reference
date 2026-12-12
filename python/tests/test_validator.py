@@ -5,7 +5,8 @@
 
 import uuid
 
-from cap.v0.core import common_pb2, machine_agent_pb2, runtime_pb2, site_agent_pb2, events_pb2
+from cap.v0.core import common_pb2, events_pb2, machine_agent_pb2, runtime_pb2, site_agent_pb2
+
 from cap_sdk.validator import validate_frame, validate_state_transition
 
 

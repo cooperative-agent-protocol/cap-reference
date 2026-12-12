@@ -8,10 +8,17 @@ from __future__ import annotations
 import uuid
 from datetime import datetime, timezone
 
+from cap.v0.core import (
+    common_pb2,
+    dialogue_pb2,
+    entity_pb2,
+    error_pb2,
+    events_pb2,
+    machine_agent_pb2,
+    runtime_pb2,
+    site_agent_pb2,
+)
 from google.protobuf.timestamp_pb2 import Timestamp
-
-from cap.v0.core import common_pb2, runtime_pb2, error_pb2
-from cap.v0.core import site_agent_pb2, machine_agent_pb2, events_pb2, entity_pb2, dialogue_pb2
 
 
 def _now_ts() -> Timestamp:

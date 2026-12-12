@@ -7,7 +7,8 @@ enforcement (Ch10 §10.2.1) and the heartbeat-timeout reaper."""
 import asyncio
 import time
 
-from cap.v0.core import runtime_pb2, machine_agent_pb2, common_pb2
+from cap.v0.core import common_pb2, machine_agent_pb2, runtime_pb2
+
 from cap_sdk.frame import make_header
 from cap_sdk.server import CapRuntimeServicer, ConnectedMachine
 

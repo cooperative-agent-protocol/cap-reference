@@ -11,8 +11,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from .machine_model import MachineModelInterface, SituationAssessment, AdjustmentProposal
 from .entity_generator import generate_fake_entity
+from .machine_model import AdjustmentProposal, MachineModelInterface, SituationAssessment
 
 
 class FakeMachineModel(MachineModelInterface):

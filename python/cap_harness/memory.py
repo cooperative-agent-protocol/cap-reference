@@ -181,6 +181,6 @@ class SiteNotes:
                           "properties": {"topic": {"type": "string"}, "query": {"type": "string"},
                                          "retired": {"type": "boolean"}}}, notes, is_concurrency_safe=True),
         ]
-        setattr(fn_tools[2], "for_children", True)  # sub-conversations may read standing notes
+        fn_tools[2].for_children = True  # sub-conversations may read standing notes
         tools: list[Tool] = list(fn_tools)
         return tools

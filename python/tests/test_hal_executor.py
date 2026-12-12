@@ -34,7 +34,6 @@ from cap_sdk.intents import (
     WaitForLoadIntent,
 )
 
-
 # ─── Helpers ─────────────────────────────────────────────────────────
 
 

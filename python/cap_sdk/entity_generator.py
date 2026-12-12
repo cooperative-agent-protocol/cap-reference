@@ -22,9 +22,8 @@ import logging
 from datetime import datetime, timezone
 from typing import Any
 
-from google.protobuf.timestamp_pb2 import Timestamp
-
 from cap.v0.core import entity_pb2
+from google.protobuf.timestamp_pb2 import Timestamp
 
 logger = logging.getLogger(__name__)
 

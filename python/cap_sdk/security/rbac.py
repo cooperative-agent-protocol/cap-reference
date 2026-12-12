@@ -12,7 +12,7 @@ import enum
 import logging
 from typing import NamedTuple
 
-from cap.v0.core import runtime_pb2, common_pb2
+from cap.v0.core import common_pb2, runtime_pb2
 
 logger = logging.getLogger(__name__)
 

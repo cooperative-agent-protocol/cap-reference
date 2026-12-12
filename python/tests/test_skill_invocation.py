@@ -7,6 +7,7 @@ from __future__ import annotations
 import pytest
 from cap.v0.core import site_agent_pb2, skill_pb2
 from cap.v0.domains.construction import skills_pb2 as construction
+
 from cap_sdk.skill_invocation import (
     attach_invocation,
     make_skill_invocation,

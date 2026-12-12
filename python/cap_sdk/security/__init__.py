@@ -3,7 +3,7 @@
 
 """CAP security module — mTLS certificate generation and RBAC enforcement."""
 
-from .cert_gen import generate_site_ca, generate_server_cert, generate_machine_cert
+from .cert_gen import generate_machine_cert, generate_server_cert, generate_site_ca
 from .rbac import RBACEnforcer, Role
 
 __all__ = [

@@ -11,12 +11,12 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
-from typing import AsyncIterator
 
 import grpc
-
 from cap.v0.core import runtime_pb2, runtime_pb2_grpc
+
 from .base import TransportAdapter, TransportConfig
 
 logger = logging.getLogger(__name__)

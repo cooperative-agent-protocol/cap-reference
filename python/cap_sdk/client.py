@@ -8,23 +8,22 @@ from __future__ import annotations
 import asyncio
 import logging
 import warnings
+from collections.abc import AsyncIterator, Awaitable, Callable
 from pathlib import Path
-from typing import AsyncIterator, Callable, Awaitable, Any
+from typing import Any
 
 import grpc
+from cap.v0.core import common_pb2, dialogue_pb2, entity_pb2, machine_agent_pb2, runtime_pb2, runtime_pb2_grpc
 
-from cap.v0.core import runtime_pb2, runtime_pb2_grpc
-from cap.v0.core import machine_agent_pb2, common_pb2, entity_pb2, dialogue_pb2
-
+from .entity_generator import dict_to_entity_descriptor
 from .frame import (
     make_header,
-    wrap_capability_manifest,
-    wrap_heartbeat,
-    wrap_entity_state_update,
     wrap_agent_dialogue,
+    wrap_capability_manifest,
+    wrap_entity_state_update,
+    wrap_heartbeat,
 )
 from .machine_model import MachineModelInterface
-from .entity_generator import dict_to_entity_descriptor
 
 logger = logging.getLogger(__name__)
 

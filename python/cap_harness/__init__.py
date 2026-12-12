@@ -12,8 +12,23 @@ the exact recorded context without re-executing acting tool calls.
 
 from __future__ import annotations
 
-from cap_harness.assemble import UNMARKABLE, AssemblyError, Fixed, assemble, epoch_entries, messages_of, strip_markers
-from cap_harness.compaction import FORCE_TOKENS, STATE_MAX_CHARS, SUMMARY_REQUEST, THRESHOLD_TOKENS, Compactor, context_tokens
+from cap_harness.assemble import (
+    UNMARKABLE,
+    AssemblyError,
+    Fixed,
+    assemble,
+    epoch_entries,
+    messages_of,
+    strip_markers,
+)
+from cap_harness.compaction import (
+    FORCE_TOKENS,
+    STATE_MAX_CHARS,
+    SUMMARY_REQUEST,
+    THRESHOLD_TOKENS,
+    Compactor,
+    context_tokens,
+)
 from cap_harness.entries import DURABLE, MODEL_VISIBLE, EntryType
 from cap_harness.llm import (
     AnthropicMessagesClient,
@@ -45,7 +60,15 @@ from cap_harness.pipeline import (
 from cap_harness.resume import RESTARTED, ResumeState, close_dangling, inspect, resume_note
 from cap_harness.schema import problems
 from cap_harness.session import OpenSession, open_store
-from cap_harness.tool import TOOL_NAME_RE, FunctionTool, Tool, ToolContext, ToolResult, sanitize_tool_name, to_tool_spec
+from cap_harness.tool import (
+    TOOL_NAME_RE,
+    FunctionTool,
+    Tool,
+    ToolContext,
+    ToolResult,
+    sanitize_tool_name,
+    to_tool_spec,
+)
 
 __version__ = "0.1.0"
 

@@ -14,8 +14,8 @@ is responsible for:
 from __future__ import annotations
 
 import abc
+from collections.abc import AsyncIterator
 from dataclasses import dataclass
-from typing import AsyncIterator
 
 from cap.v0.core import runtime_pb2
 

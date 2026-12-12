@@ -6,8 +6,8 @@
 import pytest
 
 from cap_sdk.machine_model import (
-    SituationAssessment,
     AdjustmentProposal,
+    SituationAssessment,
     create_machine_model,
 )
 from cap_sdk.machine_model_construction_fake import FakeMachineModel

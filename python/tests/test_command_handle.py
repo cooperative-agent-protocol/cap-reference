@@ -17,7 +17,6 @@ from cap_sdk.command_handle import (
     make_handle,
 )
 
-
 # ─── Construction ────────────────────────────────────────────────────
 
 
