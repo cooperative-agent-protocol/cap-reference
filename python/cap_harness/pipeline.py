@@ -230,7 +230,7 @@ class Turns:
                 result = ToolResult(f"NOT_RUN: {call['name']} was not run - the harness could not put the call on its "
                                     f"record within {DURABLE_WAIT_S:.0f} s (the disk?); nothing acted. Tell the "
                                     "operator; do not try it again until the record is written", is_error=True)
-        if result is None:
+        if result is None and tool is not None:
             try:
                 result = await asyncio.wait_for(tool.execute(dict(call.get("input", {})), self.ctx),
                                                 timeout=float(getattr(tool, "timeout_s", TOOL_TIMEOUT_S)))
@@ -241,6 +241,8 @@ class Turns:
             except Exception as exc:  # noqa: BLE001 - a tool's failure is the model's to read, not the harness's end
                 logger.exception("[harness] tool %s failed", call["name"])
                 result = ToolResult(f"TOOL_ERROR: {type(exc).__name__}: {exc}", is_error=True)
+        elif result is None:
+            result = ToolResult(f"UNKNOWN_TOOL: no tool named {call['name']!r}", is_error=True)
         for p in self.plugins:
             result = await p.after_tool(self, call, result)
         text = result.content if isinstance(result.content, str) else json.dumps(result.content, default=str)

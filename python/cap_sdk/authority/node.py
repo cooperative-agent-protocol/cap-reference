@@ -204,6 +204,12 @@ class _Node:
         """The node's clock now, and the timeline that the reading is on: what an observer reads before it looks."""
         return _reading(self.clock)
 
+    def _mend(self) -> None:
+        pass
+
+    def _on_line(self, line: str, now: int) -> None:
+        pass
+
     def _now(self) -> int:
         """This clock's reading, at the start of every step of the node (what it is given, what it is asked to
         do, and what it is asked of its table). What it could not write is seen to first (`_mend`). A clock that is
@@ -812,10 +818,10 @@ class GateNode(_Node):
             if k is None or k == self.me or self.born is not None or line is None or seen_on != self._line:
                 return []
             at = self.link.to_timeline(line, int(since), now)
-            seen = tuple(sorted(c for c in set(cells) if k in self._refused.get(c, (0, ()))[1]))
-            if at is None or not seen:
+            seen_cells = tuple(sorted(c for c in set(cells) if k in self._refused.get(c, (0, ()))[1]))
+            if at is None or not seen_cells:
                 return []
-            return [Out(ARB, line, kernel.Witness(ARB, k, seen, at))]
+            return [Out(ARB, line, kernel.Witness(ARB, k, seen_cells, at))]
 
     def why(self, cells: Iterable[int], wait: bool = True) -> dict | None:
         """What stands between this machine and these cells, for a person or a planner to read (nothing is decided
@@ -856,7 +862,7 @@ class GateNode(_Node):
     def status(self) -> dict:
         with self.lock:
             now, line = self.clock.ms(), self._arb_line
-            why = self.why(self._need)
+            why = self.why(self._need) or {"lacking": 0, "in_the_way": {}}
             return {"started": self.started, "waiting_for_epoch": self.born is not None,
                     "clock_bound_ms": self.link.bound(line, now) if line else None,
                     "need": len(self._need), "lacking": why["lacking"], "in_the_way": why["in_the_way"],

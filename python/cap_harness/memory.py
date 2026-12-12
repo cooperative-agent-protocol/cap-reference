@@ -164,7 +164,7 @@ class SiteNotes:
                 return ToolResult("no note matches")
             return ToolResult("\n".join(n.line() + (f" (retired: {n.retired})" if n.retired else "") for n in got))
 
-        tools = [
+        fn_tools = [
             FunctionTool("note", "Keep a note for the later sessions on this site: what they should know and the site "
                          "itself does not show - a place that behaves badly, what a fault turned out to be, what the "
                          "operator prefers. Not the work's progress (the goal's check and the record hold that). Short "
@@ -181,5 +181,6 @@ class SiteNotes:
                           "properties": {"topic": {"type": "string"}, "query": {"type": "string"},
                                          "retired": {"type": "boolean"}}}, notes, is_concurrency_safe=True),
         ]
-        tools[2].for_children = True        # type: ignore[attr-defined] - sub-conversations may read standing notes
+        setattr(fn_tools[2], "for_children", True)  # sub-conversations may read standing notes
+        tools: list[Tool] = list(fn_tools)
         return tools

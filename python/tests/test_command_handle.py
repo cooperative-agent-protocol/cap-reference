@@ -13,7 +13,6 @@ import pytest
 
 from cap_sdk.command_handle import (
     AbortCause,
-    CommandHandle,
     CommandState,
     make_handle,
 )

@@ -15,7 +15,18 @@ from __future__ import annotations
 from cap_harness.assemble import UNMARKABLE, AssemblyError, Fixed, assemble, epoch_entries, messages_of, strip_markers
 from cap_harness.compaction import FORCE_TOKENS, STATE_MAX_CHARS, SUMMARY_REQUEST, THRESHOLD_TOKENS, Compactor, context_tokens
 from cap_harness.entries import DURABLE, MODEL_VISIBLE, EntryType
-from cap_harness.llm import AnthropicMessagesClient, ApiError, MessagesClient, OwnLoopClient, Reply, classify, own_loop
+from cap_harness.llm import (
+    AnthropicMessagesClient,
+    ApiError,
+    FailoverMessagesClient,
+    MessagesClient,
+    OpenAICompatibleMessagesClient,
+    OwnLoopClient,
+    Reply,
+    classify,
+    create_messages_client,
+    own_loop,
+)
 from cap_harness.log import ReadResult, RepairResult, SessionLog, StoreLock, decode, encode, read_log, repair
 from cap_harness.memory import MAX_NOTES, NOTE_CHARS, OPENING_CHARS, Note, SiteNotes, read_ops
 from cap_harness.pipeline import (
@@ -48,6 +59,7 @@ __all__ = [
     "DURABLE_WAIT_S",
     "EntryType",
     "FORCE_TOKENS",
+    "FailoverMessagesClient",
     "Fixed",
     "FunctionTool",
     "MAX_NOTES",
@@ -56,6 +68,7 @@ __all__ = [
     "NOTE_CHARS",
     "Note",
     "OPENING_CHARS",
+    "OpenAICompatibleMessagesClient",
     "OpenSession",
     "OwnLoopClient",
     "Plugin",
@@ -86,6 +99,7 @@ __all__ = [
     "classify",
     "close_dangling",
     "context_tokens",
+    "create_messages_client",
     "decode",
     "encode",
     "epoch_entries",

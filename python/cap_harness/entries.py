@@ -7,12 +7,13 @@ an assistant's reply before its tools run, a tool's start before it acts on a ma
 
 from __future__ import annotations
 
+import sys
 from enum import Enum
 
-try:
+if sys.version_info >= (3, 11):
     from enum import StrEnum
-except ImportError:                      # Python 3.10: its value as a str, as StrEnum's
-    class StrEnum(str, Enum):           # type: ignore[no-redef]
+else:                                   # Python 3.10: its value as a str, as StrEnum's
+    class StrEnum(str, Enum):
         def __str__(self) -> str:
             return str(self.value)
 

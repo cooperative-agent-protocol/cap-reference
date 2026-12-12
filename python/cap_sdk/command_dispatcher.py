@@ -40,7 +40,6 @@ from .command_handle import (
 from .intents import (
     Intent,
     StopIntent,
-    StopMode,
     intent_payload,
 )
 

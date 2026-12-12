@@ -203,15 +203,9 @@ class MachineModelInterface(ABC):
         Default implementation: returns a no-op response. Subclasses with
         LLM access override this for real multi-turn reasoning.
         """
-        # Default: extract last user message and return simple assessment
-        last_user = ""
-        for msg in reversed(messages):
-            if msg.get("role") == "user":
-                last_user = msg.get("content", "")
-                break
-
+        # Default: return simple assessment
         return {
-            "text": f"Acknowledged. Current observation processed.",
+            "text": "Acknowledged. Current observation processed.",
             "tool_calls": [],
         }
 

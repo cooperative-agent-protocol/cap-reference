@@ -37,7 +37,11 @@ jobs:
 
       - name: Install the protobuf compiler and the test dependencies
         # (z3-solver: the authority kernel's steps are checked against the model proved in cap-spec/formal/smt)
-        run: python -m pip install grpcio-tools pytest pytest-asyncio numpy pydantic pyyaml cryptography "protobuf>=7.35" z3-solver
+        run: python -m pip install grpcio-tools pytest pytest-asyncio ruff numpy pydantic pyyaml cryptography "protobuf>=7.35" z3-solver
+
+      - name: Lint Python sources with Ruff
+        working-directory: python
+        run: python -m ruff check .
 
       - name: Generate the cap.v0 Python bindings
         run: |

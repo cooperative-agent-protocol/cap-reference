@@ -54,8 +54,13 @@ def inspect(entries: list[dict[str, Any]]) -> ResumeState:
         elif e["type"] == EntryType.TOOL_RESULTS:
             answered |= {r.get("tool_use_id") for r in e.get("results", [])}
     st.dangling = [c for c in last_calls if c.get("id") not in answered]
-    started = {e.get("tool_use_id") for e in entries if e.get("type") == EntryType.TOOL_CALL_STARTED}
-    st.started_not_ended = sorted(i for i in started if i in {c.get("id") for c in st.dangling})
+    dangling_ids = {str(c["id"]) for c in st.dangling if c.get("id") is not None}
+    started = {
+        str(e["tool_use_id"])
+        for e in entries
+        if e.get("type") == EntryType.TOOL_CALL_STARTED and e.get("tool_use_id") is not None
+    }
+    st.started_not_ended = sorted(i for i in started if i in dangling_ids)
     return st
 
 

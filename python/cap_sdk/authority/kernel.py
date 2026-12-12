@@ -256,14 +256,14 @@ class Arbiter:
         """The waits after a restart: until every earlier grant has ended, then until every gate has said where
         its machine stands - or has had its time to."""
         msgs, claims = [], []
-        if self.guard == "waitTime" and now >= self.wait_until:
+        if self.guard == "waitTime" and self.wait_until is not None and now >= self.wait_until:
             self.guard, self.floor = "waitRegister", now         # every earlier grant has ended by now
             self.register_until = now + self.cfg.register_wait
         if self.guard == "waitRegister":
             for m in self.machines:
                 if m in self.heard:
                     continue
-                if now >= self.register_until:                   # a machine that did not answer may be anywhere
+                if self.register_until is not None and now >= self.register_until:  # did not answer: may be anywhere
                     claims += self._bind(m, self.cells)
                 else:
                     msgs.append(RegisterCall(m, self.epoch))     # (asked again until it answers: a call may be lost)

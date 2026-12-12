@@ -100,7 +100,6 @@ class HALCommandExecutor:
         # Import HAL constants lazily to stay importable in test isolation.
         from .hal import (  # noqa: PLC0415
             ExcDriveToParams,
-            ExcMoveToParams,
             HALCommand,
             StopParams,
             TruckDriveToParams,

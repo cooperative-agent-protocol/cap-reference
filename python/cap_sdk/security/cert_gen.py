@@ -17,7 +17,6 @@ Usage:
 from __future__ import annotations
 
 import datetime
-import os
 from pathlib import Path
 from typing import Tuple
 

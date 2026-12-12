@@ -20,7 +20,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from cap_sdk.command_dispatcher import ExecutorResult
-from cap_sdk.command_handle import CommandState, make_handle
+from cap_sdk.command_handle import make_handle
 from cap_sdk.hal_executor import HALCommandExecutor
 from cap_sdk.intents import (
     DigIntent,

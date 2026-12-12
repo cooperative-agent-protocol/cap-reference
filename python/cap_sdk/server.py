@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import os
 import time
 from pathlib import Path
 from typing import Callable, Awaitable
@@ -18,7 +17,7 @@ from cap.v0.core import runtime_pb2, runtime_pb2_grpc
 from cap.v0.core import machine_agent_pb2, error_pb2, common_pb2
 
 from .frame import make_header
-from .security.rbac import RBACEnforcer, Role
+from .security.rbac import RBACEnforcer
 
 logger = logging.getLogger(__name__)
 

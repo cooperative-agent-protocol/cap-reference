@@ -16,7 +16,7 @@ from cap_sdk.command_dispatcher import (
     CommandDispatcher,
     ExecutorResult,
 )
-from cap_sdk.command_handle import CommandHandle, CommandState, make_handle
+from cap_sdk.command_handle import CommandState, make_handle
 from cap_sdk.intents import (
     DigIntent,
     DriveIntent,

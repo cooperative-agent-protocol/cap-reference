@@ -6,7 +6,6 @@
 import pytest
 
 from cap_sdk.machine_model import (
-    MachineModelInterface,
     SituationAssessment,
     AdjustmentProposal,
     create_machine_model,
